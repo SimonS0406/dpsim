@@ -324,7 +324,7 @@ void MnaSolverDirect<VarType>::solveWithSystemMatrixRecomputation(
 
     mRightSideVector.setZero();
     for (const auto &stamp : mRightVectorStamps)
-      mRightSideVector += *stamp;
+      mRightSideVector += stamp->get().toDense();
 
     auto correctionStart = std::chrono::steady_clock::now();
     **mLeftSideVector =
