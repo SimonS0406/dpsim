@@ -28,6 +28,8 @@ set(CIRCUIT_SOURCES
 
 	# Powerflow examples
 	Circuits/PF_Slack_PiLine_PQLoad.cpp
+	Circuits/PF_IEEE9_GFM_GFL_ConstZLoad.cpp
+	Circuits/PF_IEEE9_SynGen_PQLoad.cpp
 
 	# EMT examples
 	Circuits/EMT_CS_RL1.cpp
@@ -61,6 +63,7 @@ set(CIRCUIT_SOURCES
 	Circuits/EMT_Slack_PiLine_VSI_with_PF_Init.cpp
 	Circuits/EMT_Slack_PiLine_VSI_Ramp_with_PF_Init.cpp
 	Circuits/EMT_Ph3_PQLoad.cpp
+	Circuits/EMT_Ph3_IEEE9_Validation_Cases.cpp
 
 	# SP examples
 	Circuits/SP_Circuits.cpp
@@ -85,10 +88,8 @@ set(CIRCUIT_SOURCES
 	Circuits/DP_Ph1_Transformer_OpenSecondaryStepSweep.cpp
 
 	# IEEE 9-bus, 4th-order synchronous generators (PF-initialized)
-	Circuits/SP_Ph1_IEEE9_4Order.cpp
-	Circuits/DP_Ph1_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_SSN_InverterMix.cpp
+	Circuits/SP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
+	Circuits/DP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
 
 	#SMIB
 	Circuits/SP_SynGenTrStab_SMIB_SteadyState.cpp
@@ -133,6 +134,7 @@ if(WITH_JSON)
 endif()
 
 set(SYNCGEN_SOURCES
+	Components/EMT_Ph3_SynchronGenerator4OrderEPowerSim.cpp
 	Components/DP_SynGenDq7odTrapez_SteadyState.cpp
 	Components/DP_SynGenDq7odTrapez_ThreePhFault.cpp
 	Components/DP_SynGenTrStab_SteadyState.cpp
@@ -187,12 +189,13 @@ StateSpace/DP_Ph1_Switch_StateSpaceExtraction.cpp
 # Targets required for tests in the Jupyter Notebooks. This list is only for grouping the (already configured) targets, so every entry
 # also has to appear in another list in this file.
 list(APPEND TEST_SOURCES
-	Circuits/DP_Ph3_SSN_Grid_Validation.cpp
-	Circuits/EMT_Ph3_SSN_Grid_Validation.cpp
-	Circuits/SP_Ph1_IEEE9_4Order.cpp
-	Circuits/DP_Ph1_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_SSN_InverterMix.cpp
+	Circuits/DP_Ph1_Transformer_OpenShortCircuit.cpp
+	Circuits/DP_Ph1_Transformer_OpenSecondaryStepSweep.cpp
+	Circuits/SP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
+	Circuits/DP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
+	Circuits/EMT_Ph3_IEEE9_Validation_Cases.cpp
+	Circuits/PF_IEEE9_GFM_GFL_ConstZLoad.cpp
+	Circuits/PF_IEEE9_SynGen_PQLoad.cpp
 	Circuits/SP_ReducedOrderSG_SMIB_Fault.cpp
 	Circuits/SP_ReducedOrderSG_VBR_Load_Fault.cpp
 	Circuits/DP_ReducedOrderSG_VBR_Load_Fault.cpp
@@ -327,6 +330,10 @@ foreach(SOURCE
 	target_include_directories(${TARGET} PRIVATE ${INCLUDE_DIRS})
 	target_compile_options(${TARGET} PUBLIC ${DPSIM_CXX_FLAGS})
 endforeach()
+
+if(UNIX)
+	target_compile_definitions(EMT_Ph3_IEEE9_Validation_Cases PRIVATE DPSIM_IEEE9_HAS_FORK)
+endif()
 
 foreach(TEST_SOURCE ${TEST_SOURCES})
 	get_filename_component(TARGET ${TEST_SOURCE} NAME_WE)

@@ -18,8 +18,8 @@ namespace Ph3 {
 /// denominator of the current law is limited so the current remains finite.
 /// For unbalanced or distorted voltages, this is an instantaneous-p/q model:
 /// the current may become unbalanced or distorted to maintain total p and q.
-/// Same-time-step correction currently requires the standard direct-MNA solve
-/// path; DPSim's system-matrix-recomputation path does not run correctors.
+/// Same-time-step correction is supported by the direct-MNA solve paths,
+/// including system-matrix recomputation.
 class PQLoad : public MNASimPowerComp<Real>,
                public MNASyncGenInterface,
                public SharedFactory<PQLoad> {

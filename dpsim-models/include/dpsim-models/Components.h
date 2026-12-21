@@ -153,6 +153,7 @@
 #include <dpsim-models/EMT/EMT_Ph3_GenericTwoTerminalITypeSSN.h>
 #include <dpsim-models/EMT/EMT_Ph3_GenericTwoTerminalVTypeSSN.h>
 #include <dpsim-models/EMT/EMT_Ph3_Inductor.h>
+#include <dpsim-models/EMT/EMT_Ph3_InverterKenyon2021.h>
 #include <dpsim-models/EMT/EMT_Ph3_PQLoad.h>
 #include <dpsim-models/EMT/EMT_Ph3_ReducedOrderSynchronGeneratorVBR.h>
 #include <dpsim-models/EMT/EMT_Ph3_Resistor.h>
@@ -167,6 +168,8 @@
 #include <dpsim-models/EMT/EMT_Ph3_SeriesResistor.h>
 #include <dpsim-models/EMT/EMT_Ph3_SeriesSwitch.h>
 #include <dpsim-models/EMT/EMT_Ph3_SynchronGenerator3OrderVBR.h>
+#include <dpsim-models/EMT/EMT_Ph3_SynchronGenerator4OrderEPowerSim.h>
+#include <dpsim-models/EMT/EMT_Ph3_SynchronGenerator4OrderPCM.h>
 #include <dpsim-models/EMT/EMT_Ph3_SynchronGenerator4OrderVBR.h>
 #include <dpsim-models/EMT/EMT_Ph3_SynchronGenerator5OrderVBR.h>
 #include <dpsim-models/EMT/EMT_Ph3_SynchronGenerator6aOrderVBR.h>

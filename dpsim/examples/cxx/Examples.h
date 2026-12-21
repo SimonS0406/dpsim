@@ -9,6 +9,7 @@
 #pragma once
 
 #include <DPsim.h>
+#include <array>
 
 namespace CPS {
 namespace CIM {
@@ -1432,6 +1433,360 @@ struct ScenarioConfig {
   }
 };
 } // namespace IEEE9
+
+namespace IEEE9Kenyon2021 {
+// Kenyon et al., "Open-Source PSCAD Grid-Following and Grid-Forming Inverters
+// and a Benchmark for Zero-Inertia Power System Simulations", KPEC 2021.
+// DOI: https://doi.org/10.1109/KPEC51835.2021.9446243
+// Paper: https://www.nrel.gov/docs/fy21osti/78402.pdf (Fig. 3, Table III).
+// Network source: PyPSCAD/GFM-GFL Models/Kenyon PSCAD GFL-GFM Models.zip,
+// project "9_Bus_Zero_Inertia.pscx" and its generated line-constants *.out.
+// https://github.com/NatLabRockies/PyPSCAD/tree/main/GFM-GFL%20Models
+// Archive SHA256: 6ada771417ce8230b49e53ed414cdf0d99f6ba7556abe496566552c8ea2b88b4
+// The separate "Kenyon_9_Bus.zip" contains a different, all-GFM setup.
+// This dataset defines the network and reference operating point only;
+// converter controls and filters remain those of the selected DPsim models.
+constexpr Real frequency = 60;
+constexpr Real omega = 2 * PI * frequency;
+// Network base; inverter ratings are 200 MVA.
+constexpr Real basePower = 100e6;
+constexpr Real nominalVoltage = 230e3;
+constexpr Real baseImpedance = nominalVoltage * nominalVoltage / basePower;
+
+// Line-to-line RMS voltages [V], indexed by bus number minus one (Fig. 3).
+const std::array<Real, 9> nominalBusVoltages{
+    {16.5e3, 18e3, 13.8e3, 230e3, 230e3, 230e3, 230e3, 230e3, 230e3}};
+
+enum class InverterType { GFM, GFL };
+
+struct InverterData {
+  const char *name;
+  Int bus;
+  InverterType type;
+  Real ratedPower;             // Three-phase VA.
+  Real ratedVoltage;           // Line-to-line RMS V.
+  Real referenceActivePower;   // W, positive injection into the network.
+  Real referenceReactivePower; // var, positive injection into the network.
+};
+
+// Table III: rounded reference operating point, not a complete PF solution.
+// The paper does not tabulate terminal voltage magnitudes or angles. A later
+// PF must solve a consistent operating point, including losses, rather than
+// imposing every listed P/Q value together with independent voltage targets.
+const std::array<InverterData, 3> inverters{{
+    {"GFM1", 1, InverterType::GFM, 200e6, 16.5e3, 66.9e6, 16.1e6},
+    {"GFL2", 2, InverterType::GFL, 200e6, 18e3, 163.6e6, 5e6},
+    {"GFM3", 3, InverterType::GFM, 200e6, 13.8e3, 89.9e6, -5e6},
+}};
+
+struct LoadData {
+  const char *name;
+  Int bus;
+  Real activePower;   // W, positive consumption.
+  Real reactivePower; // var, positive consumption.
+};
+
+// Table III and Section III: constant-PQ loads in both PF and EMT.
+// The paper uses negative injections; values below use positive consumption.
+const std::array<LoadData, 3> loads{{
+    {"Load5", 5, 125e6, 50e6},
+    {"Load6", 6, 90e6, 30e6},
+    {"Load8", 8, 100e6, 35e6},
+}};
+
+struct LineData {
+  const char *name;
+  Int fromBus;
+  Int toBus;
+  Real resistancePU;
+  Real reactancePU;
+  Real susceptancePU; // Total capacitive B, not B/2, on the network base.
+
+  Real resistance() const { return resistancePU * baseImpedance; }
+  Real inductance() const { return reactancePU * baseImpedance / omega; }
+  Real capacitance() const { return susceptancePU / baseImpedance / omega; }
+};
+
+// PSCAD Line_ManualYZ: RPUP2/XLPUP2/BPUP2 on 230 kV, 100 MVA at 60 Hz.
+// Each line instance uses a 1 m bookkeeping length (0.001 km), so the per-m
+// inputs equal the total R/X/B below. Verified against the uncorrected
+// "Positive Sequence" entries in T4_5.out ... T8_9.out.
+// Definition mapping: T4_5->T4_7, T4_6->T4_8, T5_7->T5_8, T6_9->T6_10,
+//                     T7_8->TLine_1, T8_9->TLine_2.
+// The source uses distributed Bergeron lines. Using the R/L/C helpers in a
+// DPsim PiLine gives a nominal-pi approximation, not the exact distributed
+// model or its long-line-corrected PF equivalent; C is split between both ends.
+const std::array<LineData, 6> lines{{
+    {"L4_5", 4, 5, 0.0100, 0.0680, 0.1760},
+    {"L4_6", 4, 6, 0.0170, 0.0920, 0.1580},
+    {"L5_7", 5, 7, 0.0320, 0.1610, 0.3060},
+    {"L6_9", 6, 9, 0.0390, 0.1738, 0.3580},
+    {"L7_8", 7, 8, 0.0085, 0.0576, 0.1490},
+    {"L8_9", 8, 9, 0.0119, 0.1008, 0.2090},
+}};
+
+struct TransformerData {
+  const char *name;
+  Int busLV;
+  Int busHV;
+  Real voltageLV;
+  Real voltageHV;
+  Real ratedPower;
+  Real resistancePU; // On the transformer's own rating.
+  Real reactancePU;
+  Real phaseShift; // rad.
+
+  Real ratio() const { return voltageLV / voltageHV; }
+  Real resistanceHV() const {
+    return resistancePU * voltageHV * voltageHV / ratedPower;
+  }
+  Real inductanceHV() const {
+    return reactancePU * voltageHV * voltageHV / ratedPower / omega;
+  }
+};
+
+// PSCAD xfmr-3p2w: Tmva=100 MVA, V1/V2, Xl, CuL=0, NLL=0, Tap=1.
+// Both winding connection settings are equal (YD1=YD2=0): no phase shift.
+// These are the linear series equivalents; no magnetizing branch is specified
+// here. Transformer ratings remain 100 MVA despite the 200 MVA inverters.
+const std::array<TransformerData, 3> transformers{{
+    {"T1_4", 1, 4, 16.5e3, 230e3, 100e6, 0, 0.0576, 0},
+    {"T2_7", 2, 7, 18e3, 230e3, 100e6, 0, 0.0625, 0},
+    {"T3_9", 3, 9, 13.8e3, 230e3, 100e6, 0, 0.0586, 0},
+}};
+
+// Section III-B: add 10% of the total initial demand at bus 6, not 10% of
+// that bus's own load. Positive values below mean increased consumption.
+// The paper's -31.5 MW/-11.5 Mvar use the injection sign convention.
+constexpr Int loadStepBus = 6;
+constexpr Real loadStepActivePower = 31.5e6;
+constexpr Real loadStepReactivePower = 11.5e6;
+// No absolute event time is prescribed here: 0.1 s in Figs. 4/5 is relative
+// to the plotted window after the original PSCAD startup has settled.
+} // namespace IEEE9Kenyon2021
+
+namespace IEEE9Bisseling {
+// Bisseling et al., "EMT simulation of an IEEE 9-bus benchmark-model
+// adapted to European transmission grid standards with 100% inverter-based
+// resources", 2024. DOI: https://doi.org/10.1049/icp.2024.3847
+constexpr Real frequency = 50;
+constexpr Real omega = 2 * PI * frequency;
+constexpr Int slackBus = 3; // Fig. 6
+
+struct BusData {
+  Real nominalVoltage;
+  Real voltagePU;
+  Real angleDeg;
+  Real activePower;
+  Real reactivePower;
+};
+
+// Table 1
+const std::array<BusData, 9> buses{{
+    {21e3, 1.080, 0.00, 361e6, 207e6},
+    {27e3, 1.075, 2.87, 908e6, 363.5e6},
+    {21e3, 1.049, -1.32, 471e6, 153.5e6},
+    {400e3, 1.021, -36.23, 0, 0},
+    {400e3, 1.016, -36.55, -687.5e6, -275e6},
+    {400e3, 1.017, -36.74, -495e6, -165e6},
+    {400e3, 1.027, -34.99, 0, 0},
+    {400e3, 1.019, -36.24, -550e6, -192.5e6},
+    {400e3, 1.026, -35.51, 0, 0},
+}};
+
+struct TransformerData {
+  const char *name;
+  Int busLV;
+  Int busHV;
+  Real voltageLV;
+  Real voltageHV;
+  Real ratedPower;
+  const char *vectorGroup;
+  Real resistancePU;
+  Real reactancePU;
+  Real phaseShift;
+
+  Real ratio() const { return voltageLV / voltageHV; }
+  Real resistanceHV() const {
+    return resistancePU * voltageHV * voltageHV / ratedPower;
+  }
+  Real inductanceHV() const {
+    return reactancePU * voltageHV * voltageHV / ratedPower / omega;
+  }
+};
+
+// Table 2, Fig. 2; magnetizing data are unavailable.
+const std::array<TransformerData, 3> transformers{{
+    {"T1_4", 1, 4, 21e3, 400e3, 600e6, "YNd11", 0.015, 0.2, PI / 6},
+    {"T2_7", 2, 7, 27e3, 400e3, 1200e6, "YNd11", 0.015, 0.2, PI / 6},
+    {"T3_9", 3, 9, 21e3, 400e3, 600e6, "YNd11", 0.015, 0.2, PI / 6},
+}};
+
+struct LineData {
+  const char *name;
+  Int fromBus;
+  Int toBus;
+  Real lengthKm;
+};
+
+// Fig. 2
+const std::array<LineData, 6> lines{{
+    {"L4_5", 4, 5, 25},
+    {"L4_6", 4, 6, 30},
+    {"L5_7", 5, 7, 35},
+    {"L6_9", 6, 9, 50},
+    {"L7_8", 7, 8, 40},
+    {"L8_9", 8, 9, 50},
+}};
+
+// CIGRE HV European 220 kV line data, used provisionally at 400 kV.
+const CIGREHVEuropean::LineParameters provisionalLine;
+
+// Use Table 1 voltages as load reference voltages.
+inline Complex loadAdmittance(const BusData &bus) {
+  const Real referenceVoltage = bus.nominalVoltage * bus.voltagePU;
+  return Complex(-bus.activePower, bus.reactivePower) /
+         (referenceVoltage * referenceVoltage);
+}
+} // namespace IEEE9Bisseling
+
+namespace IEEE9EPowerSim {
+// Yusuff and Mosetlhe (2025), ePowerSim.jl, Energies 18(23), 6289.
+// https://doi.org/10.3390/en18236289 (PF results: Tables 2/3).
+// Network data: https://github.com/DSI-NRF-PENO/ePowerSim.jl/blob/9e64b72b2fdff2d072a715ed1bdd2bdd06db1586/data/matpower-data/case9.m
+// Frequency: authors' net-static-data-avr-rtds-gov-ieee-tgov1.json.
+constexpr Real basePower = 100e6;
+constexpr Real nominalVoltage = 345e3;
+constexpr Real baseImpedance = nominalVoltage * nominalVoltage / basePower;
+constexpr Real frequency = 60;
+constexpr Real omega = 2 * PI * frequency;
+
+struct GeneratorData {
+  const char *name;
+  Int bus;
+  Real powerBase;
+  Real activePower;
+  Real voltagePU;
+  PowerflowBusType busType;
+  Real reactivePowerMin;
+  Real reactivePowerMax;
+};
+
+// case9.m: mpc.gen
+const std::array<GeneratorData, 3> generators{{
+    {"SG1", 1, 100e6, 72.3e6, 1.040, PowerflowBusType::VD, -300e6, 300e6},
+    {"SG2", 2, 100e6, 163e6, 1.025, PowerflowBusType::PV, -300e6, 300e6},
+    {"SG3", 3, 100e6, 85e6, 1.025, PowerflowBusType::PV, -300e6, 300e6},
+}};
+
+struct LoadData {
+  const char *name;
+  Int bus;
+  Real activePower;
+  Real reactivePower;
+};
+
+// case9.m: mpc.bus
+const std::array<LoadData, 3> loads{{
+    {"Load5", 5, 90e6, 30e6},
+    {"Load7", 7, 100e6, 35e6},
+    {"Load9", 9, 125e6, 50e6},
+}};
+
+struct LineData {
+  const char *name;
+  Int fromBus;
+  Int toBus;
+  Real resistancePU;
+  Real reactancePU;
+  Real susceptancePU;
+
+  Real resistance() const { return resistancePU * baseImpedance; }
+  Real inductance() const { return reactancePU * baseImpedance / omega; }
+  Real capacitance() const { return susceptancePU / baseImpedance / omega; }
+};
+
+// case9.m: mpc.branch
+const std::array<LineData, 6> lines{{
+    {"L4_5", 4, 5, 0.017, 0.092, 0.158},
+    {"L5_6", 5, 6, 0.039, 0.170, 0.358},
+    {"L6_7", 6, 7, 0.0119, 0.1008, 0.209},
+    {"L7_8", 7, 8, 0.0085, 0.072, 0.149},
+    {"L8_9", 8, 9, 0.032, 0.161, 0.306},
+    {"L9_4", 9, 4, 0.010, 0.085, 0.176},
+}};
+
+struct TransformerData {
+  const char *name;
+  Int fromBus;
+  Int toBus;
+  Real voltagePrimary;
+  Real voltageSecondary;
+  Real ratio;
+  Real phaseShift;
+  Real resistancePU;
+  Real reactancePU;
+
+  Real resistance() const { return resistancePU * baseImpedance; }
+  Real inductance() const { return reactancePU * baseImpedance / omega; }
+};
+
+// case9.m: mpc.bus, mpc.branch
+const std::array<TransformerData, 3> transformers{{
+    {"T1_4", 1, 4, 345e3, 345e3, 1, 0, 0, 0.0576},
+    {"T2_8", 2, 8, 345e3, 345e3, 1, 0, 0, 0.0625},
+    {"T3_6", 3, 6, 345e3, 345e3, 1, 0, 0, 0.0586},
+}};
+
+struct MachineData {
+  Real resistancePU;
+  Real xd, xq, xdTransient, xqTransient, xdSubtransient, xqSubtransient;
+  Real leakage;
+  Real td0Transient, tq0Transient, td0Subtransient, tq0Subtransient;
+  Real inertia;
+  Real damping; // D multiplies the speed deviation in rad/s.
+};
+
+// Authors' net-static-data-avr-rtds-gov-ieee-tgov1.json: components_data.gen.
+// Per-unit reactances on 100 MVA; time constants and H in seconds.
+const std::array<MachineData, 3> machines{{
+    {0.000125, 0.146, 0.1, 0.0608, 0.0969, 0.06, 0.06, 0.0146, 8.96, 0.31, 0.01,
+     0.01, 23.64, 0.01254},
+    {0.000125, 0.8958, 0.8645, 0.1198, 0.1969, 0.11, 0.11, 0.08958, 6.0, 0.535,
+     0.01, 0.01, 6.4, 0.00679},
+    {0.000125, 1.3125, 1.2578, 0.1813, 0.25, 0.18, 0.18, 0.13125, 5.89, 0.6,
+     0.01, 0.01, 3.01, 0.00479},
+}};
+
+// VBR normalization assumes two poles and a 1 A field-current rating.
+constexpr Int poleNumber = 2;
+constexpr Real nominalFieldCurrent = 1;
+// Numerical shunt for EMT PiLine; approximately zero (source G = 0).
+constexpr Real emtLineConductance = 1e-12;
+
+// Fig. 9: +10% active demand at MATPOWER bus 5 for 0.5 s.
+// Event shifted from 10.13 s to 10 s for these EMT examples.
+constexpr Real loadStepStart = 10.0;
+constexpr Real loadStepEnd = 10.5;
+constexpr Real loadStepPower = 9e6;
+
+// Converter and filter settings assumed for the EMT examples.
+namespace Converter {
+constexpr Real lf = 0.1 * baseImpedance / omega;
+constexpr Real cf = 0.05 / (baseImpedance * omega);
+constexpr Real rf = 0.01 * baseImpedance;
+constexpr Real rc = 0.001 * baseImpedance;
+constexpr Real currentBandwidth = 2 * PI * 200;
+constexpr Real kpCurrent = lf * currentBandwidth;
+constexpr Real kiCurrent = rf * currentBandwidth;
+constexpr Real kpPower = 0.05 / nominalVoltage;
+constexpr Real kiPower = 2 * PI * 5 / nominalVoltage;
+constexpr Real kpPLL = 2 * 0.707 * (2 * PI * 10) / nominalVoltage;
+constexpr Real kiPLL = (2 * PI * 10) * (2 * PI * 10) / nominalVoltage;
+constexpr Real kpVoltage = 2.0 / baseImpedance;
+constexpr Real kiVoltage = cf * (2 * PI * 50) * (2 * PI * 50);
+} // namespace Converter
+} // namespace IEEE9EPowerSim
 
 } // namespace Grids
 

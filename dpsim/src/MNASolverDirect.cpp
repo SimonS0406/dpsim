@@ -20,6 +20,8 @@
 #include <numeric>
 #include <unordered_set>
 
+#include <algorithm>
+
 using namespace DPsim;
 using namespace CPS;
 
@@ -305,6 +307,33 @@ void MnaSolverDirect<VarType>::solveWithSystemMatrixRecomputation(
       throw CPS::SystemError(
           "Nonlinear MNA Newton iteration failed to converge at time " +
           std::to_string(time));
+  }
+
+  // Iterative current sources (e.g. PQLoad) also need correction when a
+  // variable component such as SynchronGeneratorVBR updates the matrix.
+  // may be implemented in a helper function in the future
+  for (const auto &comp : mSyncGen)
+    comp->updateVoltage(**mLeftSideVector);
+  mIter = 0;
+  while (std::any_of(mSyncGen.begin(), mSyncGen.end(), [](const auto &comp) {
+    return comp->requiresIteration();
+  })) {
+    ++mIter;
+    for (const auto &comp : mSyncGen)
+      comp->correctorStep();
+
+    mRightSideVector.setZero();
+    for (const auto &stamp : mRightVectorStamps)
+      mRightSideVector += *stamp;
+
+    auto correctionStart = std::chrono::steady_clock::now();
+    **mLeftSideVector =
+        mDirectLinearSolverVariableSystemMatrix->solve(mRightSideVector);
+    std::chrono::duration<Real> correctionTime =
+        std::chrono::steady_clock::now() - correctionStart;
+    mSolveTimes.push_back(correctionTime.count());
+    for (const auto &comp : mSyncGen)
+      comp->updateVoltage(**mLeftSideVector);
   }
 
   // TODO split into separate task? (dependent on x, updating all v attributes)

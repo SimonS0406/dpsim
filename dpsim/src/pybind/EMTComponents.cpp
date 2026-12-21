@@ -712,6 +712,26 @@ void addEMTPh3Components(py::module_ mEMTPh3) {
            &CPS::EMT::Ph3::SynchronGenerator4OrderVBR::setDamping, "damping"_a)
       .def("connect", &CPS::EMT::Ph3::SynchronGenerator4OrderVBR::connect);
 
+  py::class_<CPS::EMT::Ph3::SynchronGenerator4OrderEPowerSim,
+             std::shared_ptr<CPS::EMT::Ph3::SynchronGenerator4OrderEPowerSim>,
+             CPS::SimPowerComp<CPS::Real>, CPS::MNASyncGenInterface>(
+      mEMTPh3, "SynchronGenerator4OrderEPowerSim", py::multiple_inheritance())
+      .def(py::init<std::string, CPS::Logger::Level>(), "name"_a,
+           "loglevel"_a = CPS::Logger::Level::off)
+      .def("set_parameters",
+           &CPS::EMT::Ph3::SynchronGenerator4OrderEPowerSim::setParameters,
+           "nominal_power"_a, "nominal_voltage"_a, "frequency"_a, "Rs"_a,
+           "Xd"_a, "Xq"_a, "Xd_prime"_a, "Xq_prime"_a, "Td0_prime"_a,
+           "Tq0_prime"_a, "H"_a, "D"_a, "shunt_susceptance"_a = 0.0)
+      .def("set_initial_values",
+           &CPS::EMT::Ph3::SynchronGenerator4OrderEPowerSim::setInitialValues,
+           "power"_a, "voltage"_a)
+      .def("connect", &CPS::EMT::Ph3::SynchronGenerator4OrderEPowerSim::connect)
+      .def_property("tau_m", createAttributeGetter<CPS::Real>("tau_m"),
+                    createAttributeSetter<CPS::Real>("tau_m"))
+      .def_property("vf", createAttributeGetter<CPS::Real>("vf"),
+                    createAttributeSetter<CPS::Real>("vf"));
+
   py::class_<CPS::EMT::Ph3::SynchronGenerator5OrderVBR,
              std::shared_ptr<CPS::EMT::Ph3::SynchronGenerator5OrderVBR>,
              CPS::EMT::Ph3::ReducedOrderSynchronGeneratorVBR>(
