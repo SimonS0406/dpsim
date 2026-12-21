@@ -237,16 +237,13 @@ void Base::SynchronGenerator::initPerUnitStates() {
   // mInitTerminalVoltage*sin(mInitVoltAngle));
   Real init_it_abs = init_S_abs / init_vt_abs;
   // Complex init_it = std::conj( init_S / init_vt );
-  // Power factor
-  // Keep the sign of reactive power. acos(P / |S|) loses that information and
-  // initializes leading and lagging operating points with the same rotor
-  // current angle.
+  // Signed power-factor angle also covers generators absorbing reactive power.
   Real init_pf = atan2(init_Q, init_P);
   // Load angle
-  Real init_delta = atan2((mLmq + **mLl) * init_it_abs * cos(init_pf) -
-                              **mRs * init_it_abs * sin(init_pf),
-                          init_vt_abs + **mRs * init_it_abs * cos(init_pf) +
-                              (mLmq + **mLl) * init_it_abs * sin(init_pf));
+  Real init_delta = atan(((mLmq + **mLl) * init_it_abs * cos(init_pf) -
+                          **mRs * init_it_abs * sin(init_pf)) /
+                         (init_vt_abs + **mRs * init_it_abs * cos(init_pf) +
+                          (mLmq + **mLl) * init_it_abs * sin(init_pf)));
   // Real init_delta_deg = init_delta / PI * 180;
 
   // Electrical torque
@@ -390,9 +387,7 @@ void Base::SynchronGenerator::calcStateSpaceMatrixDQ() {
 
 Real Base::SynchronGenerator::calcHfromJ(Real J, Real omegaNominal,
                                          Int polePairNumber) {
-  // H = J omega_mech^2 / (2 S_nom), with omega_mech = omega / p
-  const Real omegaMech = omegaNominal / polePairNumber;
-  return J * 0.5 * omegaMech * omegaMech / mNomPower;
+  return J * 0.5 * omegaNominal * omegaNominal / polePairNumber;
 }
 
 void CPS::Base::SynchronGenerator::addExciter(Real Ta, Real Ka, Real Te,

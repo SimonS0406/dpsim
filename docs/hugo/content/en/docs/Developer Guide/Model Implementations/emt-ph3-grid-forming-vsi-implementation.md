@@ -50,6 +50,6 @@ control is genuinely nonlinear.
 ## Source and examples
 
 - Source: [header](https://github.com/sogno-platform/dpsim/blob/master/dpsim-models/include/dpsim-models/EMT/EMT_Ph3_SSN_GFM.h), [implementation](https://github.com/sogno-platform/dpsim/blob/master/dpsim-models/src/EMT/EMT_Ph3_SSN_GFM.cpp)
-- [C++ example, IEEE 9-bus mixed machine and inverter](https://github.com/sogno-platform/dpsim/blob/master/dpsim/examples/cxx/Circuits/EMT_Ph3_IEEE9_SSN_InverterMix.cpp)
-- [Python notebook](https://github.com/sogno-platform/dpsim/blob/master/examples/Notebooks/Circuits/EMT_Ph3_IEEE9_SSN_InverterMix.ipynb)
+- [IEEE 9-bus EMT cases in C++](https://github.com/sogno-platform/dpsim/blob/master/dpsim/examples/cxx/Circuits/EMT_Ph3_IEEE9_Validation_Cases.cpp)
+- In the [validation notebook](https://github.com/sogno-platform/dpsim/blob/master/examples/Notebooks/Grids/EMT_Ph3_IEEE9_Validation_Cases.ipynb), select **VBR 4 + SSN-GFM/GFL · RX** for the mixed machine and inverter case.
 - Grid-following counterpart: [EMT Ph3 averaged VSI implementation]({{< ref "emt-ph3-averaged-vsi-implementation.md" >}})

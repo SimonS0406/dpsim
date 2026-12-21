@@ -1,6 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Institute for Automation of Complex Power Systems, EONERC, RWTH Aachen University
 // SPDX-License-Identifier: MPL-2.0
 
+// IEEE9: three 4th-order VBR synchronous generators with AVR/governor and three R/L loads.
+// Models: SP::Ph1::SynchronGenerator4OrderVBR, ExciterDC1Simp and TurbineGovernorType1; RTDS network data.
+
 #include "../Examples.h"
 #include "../GeneratorFactory.h"
 
@@ -474,10 +477,10 @@ SystemTopology buildTopology(CommandLineArgs &args,
 }
 
 int main(int argc, char *argv[]) {
-  CommandLineArgs args(argc, argv, "SP_Ph1_IEEE9_4Order", 0.00005, 0.01 * 60,
-                       60, -1, CPS::Logger::Level::info,
-                       CPS::Logger::Level::off, false, false, false,
-                       CPS::Domain::SP);
+  CommandLineArgs args(
+      argc, argv, "SP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad", 0.00005,
+      0.01 * 60, 60, -1, CPS::Logger::Level::info, CPS::Logger::Level::off,
+      false, false, false, CPS::Domain::SP);
   std::error_code ec;
   std::filesystem::create_directories("./logs", ec);
 

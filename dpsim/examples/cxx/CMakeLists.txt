@@ -15,10 +15,6 @@ set(CIRCUIT_SOURCES
 	Circuits/DP_PiLine.cpp
 	Circuits/DP_DecouplingLine.cpp
 	Circuits/DP_Diakoptics.cpp
-	Circuits/DP_Ph3_Diakoptics_MutualCoupling.cpp
-	Circuits/EMT_DP_Ph3_CurrentSource_PF_Init.cpp
-	Circuits/EMT_DP_Ph3_Passive_PF_Init.cpp
-	Circuits/DP_Ph1_Shunt_PF_Init.cpp
 	Circuits/DP_VSI.cpp
 
 	# DP examples with PF initialization
@@ -28,6 +24,8 @@ set(CIRCUIT_SOURCES
 
 	# Powerflow examples
 	Circuits/PF_Slack_PiLine_PQLoad.cpp
+	Circuits/PF_IEEE9_GFM_GFL_ConstZLoad.cpp
+	Circuits/PF_IEEE9_SynGen_PQLoad.cpp
 
 	# EMT examples
 	Circuits/EMT_CS_RL1.cpp
@@ -53,14 +51,13 @@ set(CIRCUIT_SOURCES
 	Circuits/DP_Ph3_R3C1L1CS1_RC_vs_SSN_Fault.cpp
 	Circuits/DP_Ph3_Switch_vs_SeriesSwitch.cpp
 	Circuits/EMT_Ph3_R3C1L1CS1_RC_vs_SSN_Fault.cpp
-	Circuits/DP_Ph3_SSN_Grid_Validation.cpp
-	Circuits/EMT_Ph3_SSN_Grid_Validation.cpp
 
 	# EMT examples with PF initialization
 	Circuits/EMT_Slack_PiLine_PQLoad_with_PF_Init.cpp
 	Circuits/EMT_Slack_PiLine_VSI_with_PF_Init.cpp
 	Circuits/EMT_Slack_PiLine_VSI_Ramp_with_PF_Init.cpp
 	Circuits/EMT_Ph3_PQLoad.cpp
+	Circuits/EMT_Ph3_IEEE9_Validation_Cases.cpp
 
 	# SP examples
 	Circuits/SP_Circuits.cpp
@@ -85,10 +82,8 @@ set(CIRCUIT_SOURCES
 	Circuits/DP_Ph1_Transformer_OpenSecondaryStepSweep.cpp
 
 	# IEEE 9-bus, 4th-order synchronous generators (PF-initialized)
-	Circuits/SP_Ph1_IEEE9_4Order.cpp
-	Circuits/DP_Ph1_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_SSN_InverterMix.cpp
+	Circuits/SP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
+	Circuits/DP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
 
 	#SMIB
 	Circuits/SP_SynGenTrStab_SMIB_SteadyState.cpp
@@ -109,11 +104,13 @@ set(CIRCUIT_SOURCES
 	Circuits/SP_ReducedOrderSG_VBR_Load_Fault.cpp
 	Circuits/DP_ReducedOrderSG_VBR_Load_Fault.cpp
 	Circuits/EMT_ReducedOrderSG_VBR_Load_Fault.cpp
+	Circuits/EMT_SynGen4OrderIter_SMIB_Fault.cpp
 
 	# SMIB Reduced Order - Load step
 	Circuits/SP_SMIB_ReducedOrderSG_LoadStep.cpp
 	Circuits/DP_SMIB_ReducedOrderSG_LoadStep.cpp
 	Circuits/EMT_SMIB_ReducedOrderSG_LoadStep.cpp
+	Circuits/EMT_SMIB_ReducedOrderSGIterative_LoadStep.cpp
 	Circuits/DP_SMIB_ReducedOrderSGIterative_LoadStep.cpp
 
 	# 3Bus System
@@ -133,6 +130,7 @@ if(WITH_JSON)
 endif()
 
 set(SYNCGEN_SOURCES
+	Components/EMT_Ph3_SynchronGenerator4OrderEPowerSim.cpp
 	Components/DP_SynGenDq7odTrapez_SteadyState.cpp
 	Components/DP_SynGenDq7odTrapez_ThreePhFault.cpp
 	Components/DP_SynGenTrStab_SteadyState.cpp
@@ -162,15 +160,10 @@ Components/EMT_Ph3_2T_I_Type_SSN.cpp
 Components/DP_Ph1_MixedVariableSSN_vs_FixedSSN.cpp
 Components/DP_Ph1_AvVoltSourceInverterStateSpace.cpp
 Components/DP_Ph3_AvVoltSourceInverterStateSpace.cpp
-Components/DP_Ph3_SSN_SynchronGenerator4Order_JacobianCheck.cpp
 Components/EMT_SSN_GFM_Test.cpp
 Components/EMT_Ph3_SSN_GFM_JacobianCheck.cpp
 Components/EMT_Ph3_GFL_Comparison.cpp
 Components/EMT_Ph3_SSN_InductionMotor_LoadSwitch.cpp
-)
-
-set(VAR_TIME_STEP_SOURCES
-	Components/DP_VarTimeStep.cpp
 )
 
 set(STATE_SPACE_SOURCES
@@ -187,13 +180,16 @@ StateSpace/DP_Ph1_Switch_StateSpaceExtraction.cpp
 # Targets required for tests in the Jupyter Notebooks. This list is only for grouping the (already configured) targets, so every entry
 # also has to appear in another list in this file.
 list(APPEND TEST_SOURCES
-	Circuits/DP_Ph3_SSN_Grid_Validation.cpp
-	Circuits/EMT_Ph3_SSN_Grid_Validation.cpp
-	Circuits/SP_Ph1_IEEE9_4Order.cpp
-	Circuits/DP_Ph1_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_4Order.cpp
-	Circuits/EMT_Ph3_IEEE9_SSN_InverterMix.cpp
+	Circuits/DP_Ph1_Transformer_OpenShortCircuit.cpp
+	Circuits/DP_Ph1_Transformer_OpenSecondaryStepSweep.cpp
+	Circuits/SP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
+	Circuits/DP_Ph1_IEEE9_SynGen4OrderVBR_AVR_Governor_RXLoad.cpp
+	Circuits/EMT_Ph3_IEEE9_Validation_Cases.cpp
+	Circuits/PF_IEEE9_GFM_GFL_ConstZLoad.cpp
+	Circuits/PF_IEEE9_SynGen_PQLoad.cpp
 	Circuits/SP_ReducedOrderSG_SMIB_Fault.cpp
+	Circuits/DP_ReducedOrderSG_SMIB_Fault.cpp
+	Circuits/EMT_ReducedOrderSG_SMIB_Fault.cpp
 	Circuits/SP_ReducedOrderSG_VBR_Load_Fault.cpp
 	Circuits/DP_ReducedOrderSG_VBR_Load_Fault.cpp
 	Circuits/EMT_ReducedOrderSG_VBR_Load_Fault.cpp
@@ -213,7 +209,9 @@ list(APPEND TEST_SOURCES
 	Circuits/EMT_Ph3_R3C1L1CS1_RC_vs_SSN.cpp
 	Circuits/EMT_Ph3_RLC1VS1_RC_vs_SSN.cpp
 	Circuits/EMT_Ph1_General2TerminalSSN.cpp
+	Circuits/SP_ITM_withPiLine_Ph1.cpp
 	Circuits/SP_Ph1_General2TerminalSSN.cpp
+	Circuits/EMT_DC_PiLine_SourceStep.cpp
 	Components/EMT_Ph3_SSN_InductionMotor_LoadSwitch.cpp
 )
 
@@ -227,6 +225,9 @@ if(WITH_SUNDIALS)
 		Components/DP_EMT_SynGenDq7odODE_LoadStep.cpp
 	)
 
+	set(DAE_SOURCES
+		DAE/DAE_DP_test.cpp
+	)
 endif()
 
 if(WITH_RT)
@@ -287,6 +288,7 @@ if(WITH_CIM)
 	)
 
 	list(APPEND TEST_SOURCES
+		CIM/CIGRE_MV_PowerFlowTest.cpp
 		CIM/DP_WSCC-9bus_IdealVS.cpp
 		CIM/EMT_WSCC-9bus_IdealCS.cpp
 		CIM/EMT_WSCC-9bus_IdealVS.cpp
@@ -315,9 +317,9 @@ foreach(SOURCE
 		${RT_SOURCES}
 		${CIM_SOURCES}
 		${CIM_SOURCES_POSIX}
+		${DAE_SOURCES}
 		${INVERTER_SOURCES}
 		${SSN_SOURCES}
-		${VAR_TIME_STEP_SOURCES}
 		${STATE_SPACE_SOURCES})
 	get_filename_component(TARGET ${SOURCE} NAME_WE)
 
@@ -328,9 +330,14 @@ foreach(SOURCE
 	target_compile_options(${TARGET} PUBLIC ${DPSIM_CXX_FLAGS})
 endforeach()
 
+if(UNIX)
+	target_compile_definitions(EMT_Ph3_IEEE9_Validation_Cases PRIVATE DPSIM_IEEE9_HAS_FORK)
+endif()
+
 foreach(TEST_SOURCE ${TEST_SOURCES})
 	get_filename_component(TARGET ${TEST_SOURCE} NAME_WE)
 	add_dependencies(tests ${TARGET})
 endforeach()
 
 add_subdirectory(cim_graphviz)
+add_subdirectory(signals)

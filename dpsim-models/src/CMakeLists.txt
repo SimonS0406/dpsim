@@ -128,6 +128,7 @@ list(APPEND MODELS_SOURCES
 	EMT/EMT_Ph3_ControlledCurrentSource.cpp
 	EMT/EMT_Ph3_ControlledVoltageSource.cpp
 	EMT/EMT_Ph3_Inductor.cpp
+	EMT/EMT_Ph3_InverterKenyon2021.cpp
 	EMT/EMT_Ph3_Capacitor.cpp
 	EMT/EMT_Ph3_AvVoltageSourceInverterDQ.cpp
 	EMT/EMT_Ph3_AvVoltSourceInverterStateSpace.cpp
@@ -148,6 +149,7 @@ list(APPEND MODELS_SOURCES
 	EMT/EMT_Ph3_PQLoad.cpp
 	EMT/EMT_Ph3_ReducedOrderSynchronGeneratorVBR.cpp
 	EMT/EMT_Ph3_SynchronGenerator3OrderVBR.cpp
+	EMT/EMT_Ph3_SynchronGenerator4OrderEPowerSim.cpp
 	EMT/EMT_Ph3_SynchronGenerator4OrderVBR.cpp
 	EMT/EMT_Ph3_SynchronGenerator5OrderVBR.cpp
 	EMT/EMT_Ph3_SynchronGenerator6aOrderVBR.cpp
